@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SizeFinder — Підбір розміру одягу та взуття (ЛР №2)</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; }
+    header {
+      background: #1e293b; border-bottom: 1px solid #334155;
+      padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 18px; }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      background: #0f172a; color: #cbd5e1; border: 1px solid #334155;
+      padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 13px;
+    }
+    .tab-btn.active { background: #2563eb; border-color: #3b82f6; color: #fff; }
+    main { flex: 1; max-width: 960px; width: 100%; margin: 24px auto; padding: 0 16px; }
+    .card {
+      background: #1e293b; border: 1px solid #334155; border-radius: 14px; padding: 24px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .subtitle { color: #94a3b8; font-size: 14px; margin: 4px 0 18px; }
+    .btn {
+      background: #334155; color: #f8fafc; border: none; padding: 10px 18px;
+      border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px;
+    }
+    .btn-primary { background: #2563eb; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: #059669; }
+    .btn-block { width: 100%; padding: 14px; font-size: 15px; margin-top: 16px; }
+    .result-box {
+      margin-top: 18px; padding: 14px 18px; border-radius: 10px;
+      background: #0f172a; border: 1px solid #3b82f6; font-size: 15px; display: none;
+    }
+    .result-box.show { display: block; }
+
+    /* Variant 1: Table */
+    .region-switch { display: flex; gap: 8px; margin-bottom: 14px; }
+    .pill {
+      padding: 7px 14px; border-radius: 999px; border: 1px solid #475569;
+      background: #0f172a; color: #cbd5e1; cursor: pointer; font-size: 13px;
+    }
+    .pill.active { background: #0f766e; border-color: #14b8a6; color: #fff; font-weight: 600; }
+    table { width: 100%; border-collapse: collapse; overflow: hidden; border-radius: 10px; }
+    th, td { padding: 14px 16px; text-align: center; border-bottom: 1px solid #334155; }
+    th { background: #0f172a; color: #94a3b8; font-size: 13px; }
+    tbody tr { cursor: pointer; transition: background 0.15s; }
+    tbody tr:hover { background: #273549; }
+    tbody tr.selected { background: #1e3a8a; color: #fff; font-weight: 600; }
+
+    /* Variant 2: Wizard */
+    .steps { display: flex; gap: 8px; margin-bottom: 20px; }
+    .step-dot { flex: 1; height: 6px; border-radius: 99px; background: #334155; }
+    .step-dot.done { background: #2563eb; }
+    .choice-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 16px 0; }
+    .choice-card {
+      background: #0f172a; border: 2px solid #334155; border-radius: 10px; padding: 16px;
+      text-align: center; cursor: pointer; font-weight: 600; color: #e2e8f0;
+    }
+    .choice-card.selected { border-color: #3b82f6; background: #1e3a8a; }
+    input[type=range] { width: 100%; accent-color: #3b82f6; margin: 12px 0; }
+
+    /* Variant 3: Direct Manipulation */
+    .visual-wrap { display: grid; grid-template-columns: 1fr 260px; gap: 20px; align-items: center; }
+    @media (max-width: 720px) { .visual-wrap { grid-template-columns: 1fr; } }
+    .foot-area {
+      background: #0f172a; border: 1px solid #334155; border-radius: 12px; padding: 20px; text-align: center;
+    }
+    .size-chips { display: flex; gap: 10px; justify-content: center; margin-top: 14px; }
+    .size-chip {
+      padding: 12px 20px; border-radius: 10px; background: #0f172a; border: 2px solid #334155;
+      font-weight: 700; font-size: 16px; color: #94a3b8; cursor: pointer;
+    }
+    .size-chip.recommended { border-color: #10b981; background: #064e3b; color: #fff; transform: scale(1.06); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>SizeFinder — Підбір розміру за сіткою</h1>
+    <div class="tabs">
+      <button class="tab-btn active" onclick="showTab(0)">1. Таблиця (Click-to-choose)</button>
+      <button class="tab-btn" onclick="showTab(1)">2. Покроковий майстер</button>
+      <button class="tab-btn" onclick="showTab(2)">3. Інтерактивний силует</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- VARIANT 1 -->
+    <section id="tab0" class="card panel active">
+      <h2 style="margin:0;">Варіант 1. Інтерактивна матриця розмірної сітки</h2>
+      <p class="subtitle">Оберіть стандарт відображення та натисніть на рядок зі своїм розміром.</p>
+      <div class="region-switch">
+        <button class="pill active" onclick="setRegion('ALL', this)">Усі стандарти</button>
+        <button class="pill" onclick="setRegion('EU', this)">Лише EU + CM</button>
+        <button class="pill" onclick="setRegion('US', this)">Лише US + CM</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th class="col-eu">EU</th>
+            <th class="col-uk">UK</th>
+            <th class="col-us">US</th>
+            <th>Довжина стопи (см)</th>
+          </tr>
+        </thead>
+        <tbody id="sizeRows"></tbody>
+      </table>
+      <button class="btn btn-primary btn-block" onclick="confirmV1()">Підтвердити вибраний розмір</button>
+      <div id="res1" class="result-box"></div>
+    </section>
+
+    <!-- VARIANT 2 -->
+    <section id="tab1" class="card panel">
+      <h2 style="margin:0;">Варіант 2. Покроковий майстер підбору (Wizard)</h2>
+      <p class="subtitle">Відповідайте на одне питання за крок, щоб отримати рекомендацію без великої таблиці.</p>
+      <div class="steps">
+        <div class="step-dot done" id="dot0"></div>
+        <div class="step-dot" id="dot1"></div>
+        <div class="step-dot" id="dot2"></div>
+      </div>
+
+      <div id="wstep0">
+        <h3>Крок 1. Для кого підбираємо розмір?</h3>
+        <div class="choice-row">
+          <div class="choice-card selected" onclick="pickGender(this, 'Жіноче')">Жіноче</div>
+          <div class="choice-card" onclick="pickGender(this, 'Чоловіче')">Чоловіче</div>
+        </div>
+        <button class="btn btn-primary btn-block" onclick="goStep(1)">Далі</button>
+      </div>
+
+      <div id="wstep1" style="display:none;">
+        <h3>Крок 2. Довжина стопи: <span id="wCmVal">25.0</span> см</h3>
+        <input type="range" min="22.5" max="27.5" step="0.5" value="25.0" oninput="wCm=+this.value; document.getElementById('wCmVal').innerText=wCm.toFixed(1);" />
+        <button class="btn btn-primary btn-block" onclick="goStep(2)">Далі</button>
+      </div>
+
+      <div id="wstep2" style="display:none;">
+        <h3>Крок 3. Бажана посадка взуття</h3>
+        <div class="choice-row">
+          <div class="choice-card" onclick="pickFit(this, 'Щільна', 0)">Щільна</div>
+          <div class="choice-card selected" onclick="pickFit(this, 'Стандарт', 0)">Стандарт</div>
+          <div class="choice-card" onclick="pickFit(this, 'З запасом (+0.5 см)', 0.5)">З запасом</div>
+        </div>
+        <button class="btn btn-success btn-block" onclick="finishWizard()">Отримати розмір</button>
+      </div>
+      <div id="res2" class="result-box"></div>
+    </section>
+
+    <!-- VARIANT 3 -->
+    <section id="tab2" class="card panel">
+      <h2 style="margin:0;">Варіант 3. Візуальний силует із мірною лінією</h2>
+      <p class="subtitle">Пересувайте повзунок мірної лінії уздовж стопи — система підсвічує оптимальний розмір.</p>
+      <div class="visual-wrap">
+        <div class="foot-area">
+          <svg width="100%" height="180" viewBox="0 0 360 180">
+            <!-- Ruler bar -->
+            <line x1="30" y1="145" x2="330" y2="145" stroke="#475569" stroke-width="3" />
+            <text x="30" y="166" fill="#94a3b8" font-size="11">22.5 см</text>
+            <text x="165" y="166" fill="#94a3b8" font-size="11">25.0 см</text>
+            <text x="295" y="166" fill="#94a3b8" font-size="11">27.5 см</text>
+            <!-- Stylized foot silhouette -->
+            <path d="M40 125 C40 80, 95 75, 130 85 C175 95, 225 60, 270 72 C295 80, 300 110, 285 125 Z"
+                  fill="#334155" stroke="#94a3b8" stroke-width="2" />
+            <!-- Dynamic measure line -->
+            <line id="measureLine" x1="180" y1="30" x2="180" y2="145" stroke="#10b981" stroke-width="3" stroke-dasharray="6,4" />
+            <circle id="measureDot" cx="180" cy="30" r="8" fill="#10b981" />
+            <text id="measureText" x="180" y="20" fill="#10b981" font-size="12" font-weight="bold" text-anchor="middle">25.0 см</text>
+          </svg>
+          <input type="range" min="22.5" max="27.5" step="0.5" value="25.0" oninput="updateVisual(+this.value)" />
+        </div>
+        <div style="text-align:center;">
+          <div style="color:#94a3b8;font-size:13px;">Рекомендований розмір (і сусідні)</div>
+          <div class="size-chips" id="visualChips"></div>
+          <button class="btn btn-success btn-block" onclick="confirmV3()">Застосувати розмір</button>
+        </div>
+      </div>
+      <div id="res3" class="result-box"></div>
+    </section>
+  </main>
+
+  <script>
+    const sizes = [
+      { eu: 36, uk: 3.5, us: 5.5, cm: 22.5 },
+      { eu: 37, uk: 4.0, us: 6.5, cm: 23.5 },
+      { eu: 38, uk: 5.0, us: 7.0, cm: 24.0 },
+      { eu: 39, uk: 5.5, us: 8.0, cm: 25.0 },
+      { eu: 40, uk: 6.5, us: 8.5, cm: 25.5 },
+      { eu: 41, uk: 7.5, us: 9.5, cm: 26.5 },
+      { eu: 42, uk: 8.0, us: 10.0, cm: 27.5 }
+    ];
+
+    function showTab(idx) {
+      document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+      document.querySelectorAll('.panel').forEach((p, i) => p.classList.toggle('active', i === idx));
+    }
+
+    // Variant 1
+    let selectedIdx = 3;
+    function renderTable() {
+      document.getElementById('sizeRows').innerHTML = sizes.map((s, i) => `
+        <tr class="${i===selectedIdx?'selected':''}" onclick="selectedIdx=${i};renderTable();">
+          <td class="col-eu">${s.eu}</td>
+          <td class="col-uk">${s.uk}</td>
+          <td class="col-us">${s.us}</td>
+          <td>${s.cm.toFixed(1)} см</td>
+        </tr>`).join('');
+    }
+    function setRegion(mode, el) {
+      document.querySelectorAll('.pill').forEach(p => p.classList.remove('active'));
+      el.classList.add('active');
+      document.querySelectorAll('.col-eu').forEach(c => c.style.display = (mode==='US') ? 'none' : '');
+      document.querySelectorAll('.col-uk').forEach(c => c.style.display = (mode==='ALL') ? '' : 'none');
+      document.querySelectorAll('.col-us').forEach(c => c.style.display = (mode==='EU') ? 'none' : '');
+    }
+    function confirmV1() {
+      const s = sizes[selectedIdx];
+      const box = document.getElementById('res1');
+      box.innerHTML = `Обрано розмір: <b>EU ${s.eu}</b> (UK ${s.uk} / US ${s.us}, стопа ${s.cm.toFixed(1)} см).`;
+      box.classList.add('show');
+    }
+
+    // Variant 2
+    let wGender = 'Жіноче', wCm = 25.0, wFit = 'Стандарт', wExtra = 0;
+    function pickGender(el, val) {
+      wGender = val;
+      el.parentElement.querySelectorAll('.choice-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+    function pickFit(el, val, extra) {
+      wFit = val; wExtra = extra;
+      el.parentElement.querySelectorAll('.choice-card').forEach(c => c.classList.remove('selected'));
+      el.classList.add('selected');
+    }
+    function goStep(n) {
+      for (let i = 0; i < 3; i++) {
+        document.getElementById('wstep'+i).style.display = (i === n) ? 'block' : 'none';
+        document.getElementById('dot'+i).classList.toggle('done', i <= n);
+      }
+    }
+    function findNearest(cm) {
+      let best = 0, minD = 99;
+      sizes.forEach((s, i) => { const d = Math.abs(s.cm - cm); if (d < minD) { minD = d; best = i; } });
+      return best;
+    }
+    function finishWizard() {
+      const idx = findNearest(wCm + wExtra);
+      const s = sizes[idx];
+      const box = document.getElementById('res2');
+      box.innerHTML = `Рекомендація (${wGender}, посадка «${wFit}»): <b>EU ${s.eu}</b> (стопа ${s.cm.toFixed(1)} см). <button class="btn" style="margin-left:10px;padding:4px 10px;" onclick="goStep(0)">Почати знову</button>`;
+      box.classList.add('show');
+    }
+
+    // Variant 3
+    let vCm = 25.0;
+    function updateVisual(val) {
+      vCm = val;
+      const x = 30 + ((val - 22.5) / 5.0) * 300;
+      document.getElementById('measureLine').setAttribute('x1', x);
+      document.getElementById('measureLine').setAttribute('x2', x);
+      document.getElementById('measureDot').setAttribute('cx', x);
+      const t = document.getElementById('measureText');
+      t.setAttribute('x', x);
+      t.textContent = val.toFixed(1) + ' см';
+      const idx = findNearest(val);
+      const show = [Math.max(0, idx-1), idx, Math.min(sizes.length-1, idx+1)].filter((v,i,a)=>a.indexOf(v)===i);
+      document.getElementById('visualChips').innerHTML = show.map(i =>
+        `<div class="size-chip ${i===idx?'recommended':''}" onclick="vCm=${sizes[i].cm};updateVisual(${sizes[i].cm});">${sizes[i].eu}</div>`
+      ).join('');
+    }
+    function confirmV3() {
+      const s = sizes[findNearest(vCm)];
+      const box = document.getElementById('res3');
+      box.innerHTML = `Застосовано розмір за силуетом: <b>EU ${s.eu}</b> (${vCm.toFixed(1)} см).`;
+      box.classList.add('show');
+    }
+
+    renderTable();
+    updateVisual(25.0);
+  </script>
+</body>
+</html>
